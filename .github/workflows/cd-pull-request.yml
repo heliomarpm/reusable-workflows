@@ -6,7 +6,7 @@ run-name: >-
     startsWith(github.head_ref || github.ref_name, 'hotfix') && 'main' ||
     (startsWith(github.head_ref || github.ref_name, 'release') && 'main' ||
     ((github.head_ref == 'develop' || github.ref_name == 'develop') && 'release-*' || 'develop'))
-  }} ← ${{ github.head_ref || github.ref_name }}): ${{ github.event.head_commit.message || 'Disparo manual' }}
+  }} ⇐ ${{ github.head_ref || github.ref_name }}): ${{ github.event.head_commit.message || 'Disparo manual' }}
 
 on:
   workflow_call:
@@ -49,7 +49,7 @@ on:
         description: 'Title template for the Pull Request'
         required: false
         type: string
-        default: '🔀 PR ({{yyyy-MM-dd}}): {{HEAD_BRANCH}} → {{BASE_BRANCH}}'
+        default: '🔀 PR ({{yyyy-MM-dd}}): {{BASE_BRANCH}} ⇐ {{HEAD_BRANCH}}'
       pr-body:
         description: 'Inline markdown body for the Pull Request'
         required: false

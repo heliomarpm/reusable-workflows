@@ -200,7 +200,7 @@ jobs:
       main-branch: 'main'                  # Opcional: Nome da branch principal (default: main)
       develop-branch: 'develop'            # Opcional: Nome da branch de integração (default: develop)
       prefix-release-branch: 'release-'    # Opcional: Prefixo usado no GitFlow (ex: release-1.2.0)
-      pr-title: '🔀 PR ({{yyyy-MM-dd}}): {{HEAD_BRANCH}} → {{BASE_BRANCH}}'   # Opcional
+      pr-title: '🔀 PR ({{yyyy-MM-dd}}): {{BASE_BRANCH}} ⇐ {{HEAD_BRANCH}}'   # Opcional
 
       # Quality Gate (CI Quality Gate)
       stack: ''            # Opcional: 'node' ou 'php' (vazio = auto-detect)
