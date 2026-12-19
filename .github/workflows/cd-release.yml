@@ -10,19 +10,19 @@ on:
 
   # workflow_dispatch:
   #   inputs:
-  #     enable-changelog:
-  #       description: 'Gerar e atualizar o arquivo CHANGELOG.md'
+  #     skip-changelog:
+  #       description: 'Ignorar geração e atualização do arquivo CHANGELOG.md'
   #       type: boolean
-  #       default: true
+  #       default: false
 
 
   workflow_call:
     inputs:
-      enable-changelog:
-        description: 'Gerar e atualizar o arquivo CHANGELOG.md (opcional)'
+      skip-changelog:
+        description: 'Ignorar geração e atualização do arquivo CHANGELOG.md (opcional)'
         type: boolean
         required: false
-        default: true
+        default: false
       changelog-file:
         description: 'Caminho do arquivo de changelog'
         type: string
@@ -58,6 +58,16 @@ on:
         type: string
         required: false
         default: 'release-*,release/*'
+      skip-version-file:
+        description: 'Ignorar atualização automática de versão nos manifestos (package.json, composer.json, pyproject.toml, project.toml, Cargo.toml, *.csproj, etc.)'
+        type: boolean
+        required: false
+        default: false
+      version-files:
+        description: 'Lista separada por vírgula de arquivos de versão para atualizar (vazio = auto-detect)'
+        type: string
+        required: false
+        default: ''
     secrets:
       GH_TOKEN:
         required: false
@@ -73,6 +83,9 @@ on:
       has-changes:
         description: 'Se houveram commits processados'
         value: ${{ jobs.release.outputs.has-changes }}
+      updated-files:
+        description: 'Arquivos de versão atualizados (separados por vírgula)'
+        value: ${{ jobs.release.outputs.updated-files }}
 
 permissions:
   contents: write       # Permite criar e atualizar tags, commits (changelog), pushes e releases no GitHub
@@ -91,6 +104,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
       has-changes: ${{ steps.release.outputs.has-changes }}
+      updated-files: ${{ steps.release.outputs.updated-files }}
 
     steps:
       - name: 📌 Checkout repository
@@ -108,10 +122,12 @@ jobs:
           prerelease-incremental: ${{ inputs.prerelease-incremental != false }}
           prerelease-suffix: ${{ inputs.prerelease-suffix || 'rc' }}
           prerelease-branches: ${{ inputs.prerelease-branches || 'release-*,release/*' }}
+          skip-version-file: ${{ inputs.skip-version-file }}
+          version-files: ${{ inputs.version-files || '' }}
           github-token: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: 📝 Update Changelog
-        if: ${{ inputs.enable-changelog != false }}
+        if: ${{ !inputs.skip-changelog }}
         id: changelog
         uses: heliomarpm/reusable-workflows/actions/changelog@main
         with:
@@ -120,7 +136,7 @@ jobs:
           changelog-title: ${{ inputs.changelog-title }}
           version: ${{ steps.release.outputs.version }}
           release-notes: ${{ steps.release.outputs.release-notes }}
-          enable-changelog: ${{ inputs.enable-changelog != false }}
+          skip-changelog: ${{ inputs.skip-changelog }}
           github-token: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: 🧾 Job Summary (Fallback em Falha)

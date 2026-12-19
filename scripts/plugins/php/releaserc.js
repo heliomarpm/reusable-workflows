@@ -1,22 +1,40 @@
 const path = require('path');
 const base = require(path.resolve(__dirname, '../../shared/semantic-release/default-releaserc.json'));
+const {
+  resolvePkgRoot,
+  discoverVersionFiles,
+  buildBumpExecPlugin,
+} = require(path.resolve(__dirname, '../../shared/semantic-release/version-files-helper.js'));
 
-let pkgRoot = (process.env.PROJECT_PATH || '.').replace(/^\.\//, '').replace(/\/$/, '') || '.';
-const pathGitAssets = pkgRoot === '.' ? '' : pkgRoot;
+const pkgRoot = resolvePkgRoot(process.cwd(), process.env.PROJECT_PATH || '.', 'composer.json');
+const pathGitAssets = pkgRoot === '.' ? '' : `${pkgRoot}/`;
 
 const skipVersion = process.env.SEMANTIC_RELEASE_SKIP_VERSION === 'true';
 const skipChangelog = process.env.SEMANTIC_RELEASE_SKIP_CHANGELOG === 'true';
+const versionFilesEnv = process.env.VERSION_FILES || '';
+
+const discoveredVersionFiles = skipVersion
+  ? []
+  : discoverVersionFiles(process.cwd(), pkgRoot, versionFilesEnv);
 
 const gitAssets = [];
 if (!skipChangelog) {
   gitAssets.push('CHANGELOG.md');
 
-  if (pathGitAssets !== '.') {
-    gitAssets.push(`${pathGitAssets}/CHANGELOG.md`);
+  if (pathGitAssets !== '') {
+    gitAssets.push(`${pathGitAssets}CHANGELOG.md`);
   }
 }
 if (!skipVersion) {
-  gitAssets.push(`${pathGitAssets}/composer.json`);
+  const defaultComposer = `${pathGitAssets}composer.json`;
+  if (!discoveredVersionFiles.includes(defaultComposer) && versionFilesEnv.trim() === '') {
+    gitAssets.push(defaultComposer);
+  }
+  for (const vf of discoveredVersionFiles) {
+    if (!gitAssets.includes(vf)) {
+      gitAssets.push(vf);
+    }
+  }
 }
 
 // Clona e enriquece os plugins do base com as especificidades do PHP
@@ -57,6 +75,18 @@ if (skipChangelog) {
       }
       return plugin;
     });
+  }
+}
+
+// Insere @semantic-release/exec logo antes do git para atualizar composer.json e demais manifestos
+if (!skipVersion) {
+  const bumpScriptPath = path.resolve(__dirname, '../../shared/bump-version.sh');
+  const gitIndex = plugins.findIndex(p => (Array.isArray(p) ? p[0] : p) === '@semantic-release/git');
+  const execPlugin = buildBumpExecPlugin(bumpScriptPath, pkgRoot, versionFilesEnv);
+  if (gitIndex !== -1) {
+    plugins.splice(gitIndex, 0, execPlugin);
+  } else {
+    plugins.push(execPlugin);
   }
 }
 

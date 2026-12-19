@@ -13,7 +13,7 @@ setup() {
     fi
   fi
   export NODE_BIN
-  export WSLENV="SEMANTIC_RELEASE_SKIP_VERSION:SEMANTIC_RELEASE_SKIP_CHANGELOG:CHANGELOG_TITLE:SEMANTIC_RELEASE_CHANGELOG_TITLE:PRERELEASE_INCREMENTAL:PRERELEASE_STRATEGY:PRERELEASE_SUFFIX:${WSLENV:-}"
+  export WSLENV="SEMANTIC_RELEASE_SKIP_VERSION:SEMANTIC_RELEASE_SKIP_CHANGELOG:VERSION_FILES:PROJECT_PATH:CHANGELOG_TITLE:SEMANTIC_RELEASE_CHANGELOG_TITLE:PRERELEASE_INCREMENTAL:PRERELEASE_STRATEGY:PRERELEASE_SUFFIX:${WSLENV:-}"
 }
 
 @test "semantic-release/node: configura plugins padrao quando skips sao falso" {
@@ -189,5 +189,56 @@ setup() {
     const relBranch = config.branches.find(b => typeof b === "object" && b.name === "release-*");
     if (!relBranch || relBranch.prerelease !== false) process.exit(1);
   '
+  [ "$status" -eq 0 ]
+}
+
+@test "semantic-release/php: inclui exec plugin e composer.json sem barra inicial quando skip-version-file=false" {
+  if ! command -v "$NODE_BIN" >/dev/null 2>&1; then
+    skip "node/node.exe não disponível no ambiente"
+  fi
+
+  cd "$ROOT_DIR"
+  export SEMANTIC_RELEASE_SKIP_VERSION="false"
+  export SEMANTIC_RELEASE_SKIP_CHANGELOG="false"
+
+  run "$NODE_BIN" -e '
+    delete require.cache[require.resolve("./scripts/plugins/php/releaserc.js")];
+    const config = require("./scripts/plugins/php/releaserc.js");
+    const execPlugin = config.plugins.find(p => Array.isArray(p) && p[0] === "@semantic-release/exec");
+    if (!execPlugin || !execPlugin[1].prepareCmd.includes("bump-version.sh")) process.exit(1);
+    const gitPlugin = config.plugins.find(p => Array.isArray(p) && p[0] === "@semantic-release/git");
+    if (!gitPlugin || !gitPlugin[1].assets.includes("composer.json")) process.exit(2);
+    if (gitPlugin[1].assets.includes("/composer.json")) process.exit(3);
+  '
+  [ "$status" -eq 0 ]
+}
+
+@test "semantic-release/generic: inclui exec plugin e manifestos quando detectados em PROJECT_PATH" {
+  if ! command -v "$NODE_BIN" >/dev/null 2>&1; then
+    skip "node/node.exe não disponível no ambiente"
+  fi
+
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  touch "$tmpdir/pyproject.toml" "$tmpdir/Cargo.toml"
+
+  cd "$tmpdir"
+  export SEMANTIC_RELEASE_SKIP_VERSION="false"
+  export SEMANTIC_RELEASE_SKIP_CHANGELOG="false"
+  export PROJECT_PATH="."
+
+  local js_root="$ROOT_DIR"
+  if command -v cygpath >/dev/null 2>&1; then
+    js_root="$(cygpath -m "$ROOT_DIR")"
+  fi
+
+  run "$NODE_BIN" -e "
+    const config = require('$js_root/scripts/shared/semantic-release/default-releaserc.js');
+    const execPlugin = config.plugins.find(p => Array.isArray(p) && p[0] === '@semantic-release/exec');
+    if (!execPlugin || !execPlugin[1].prepareCmd.includes('bump-version.sh')) process.exit(1);
+    const gitPlugin = config.plugins.find(p => Array.isArray(p) && p[0] === '@semantic-release/git');
+    if (!gitPlugin || !gitPlugin[1].assets.includes('pyproject.toml') || !gitPlugin[1].assets.includes('Cargo.toml')) process.exit(2);
+  "
+  rm -rf "$tmpdir"
   [ "$status" -eq 0 ]
 }

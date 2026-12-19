@@ -42,6 +42,14 @@ inputs:
     description: 'Pre-generated release notes (e.g. from changelog step). If empty, generates notes from commits'
     required: false
     default: ''
+  skip-version-file:
+    description: 'Skip updating manifest version files (package.json, composer.json, pyproject.toml, project.toml, Cargo.toml, *.csproj, etc.)'
+    required: false
+    default: 'false'
+  version-files:
+    description: 'Comma-separated list of version files to update (empty for auto-detect)'
+    required: false
+    default: ''
   github-token:
     description: 'GitHub token for pushing tags and creating GitHub Releases'
     required: false
@@ -60,6 +68,9 @@ outputs:
   release-notes:
     description: 'Markdown notes for this release'
     value: ${{ steps.release.outputs.release_notes }}
+  updated-files:
+    description: 'Comma-separated list of version files updated during release'
+    value: ${{ steps.release.outputs.updated_files }}
 
 runs:
   using: 'composite'
@@ -78,6 +89,8 @@ runs:
         INPUT_VERSION: ${{ inputs.version }}
         VERSION_FORMAT: ${{ inputs.version-format }}
         INPUT_RELEASE_NOTES: ${{ inputs.release-notes }}
+        SKIP_VERSION_FILE: ${{ inputs.skip-version-file }}
+        VERSION_FILES: ${{ inputs.version-files }}
         GITHUB_TOKEN: ${{ inputs.github-token || github.token }}
         REUSABLE_PATH: ${{ github.action_path }}/../..
         BASH_ENV: ${{ github.action_path }}/../../scripts/shared/shell-helpers.sh

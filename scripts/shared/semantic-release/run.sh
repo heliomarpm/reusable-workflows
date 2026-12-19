@@ -35,6 +35,7 @@ fi
 export PRERELEASE_SUFFIX="${PRERELEASE_SUFFIX:-rc}"
 export SEMANTIC_RELEASE_SKIP_VERSION="${SEMANTIC_RELEASE_SKIP_VERSION:-false}"
 export SEMANTIC_RELEASE_SKIP_CHANGELOG="${SEMANTIC_RELEASE_SKIP_CHANGELOG:-false}"
+export VERSION_FILES="${VERSION_FILES:-}"
 export CHANGELOG_TITLE="${CHANGELOG_TITLE:-${SEMANTIC_RELEASE_CHANGELOG_TITLE:-"# 📦 Changelog\n\nAll notable changes to this project will be documented in this file."}}"
 RUN_LOG=""
 
@@ -97,6 +98,7 @@ log "Dry run enabled: $IS_DRY_RUN"
 log "Strict Mode enabled: $STRICT_MODE"
 log "Skip Version File: $SEMANTIC_RELEASE_SKIP_VERSION"
 log "Skip Changelog: $SEMANTIC_RELEASE_SKIP_CHANGELOG"
+log "Version Files: ${VERSION_FILES:-<auto-detect>}"
 
 # ------------------------------------------------------------
 # STRICT MODE — Enforce conventional commits

@@ -315,3 +315,77 @@ teardown() {
   [ "$LATEST_TAG" = "v0.3.1" ]
 }
 
+@test "release: atualiza package.json, composer.json e pyproject.toml antes de criar a tag" {
+  cat > package.json <<'EOF'
+{
+  "name": "multi-demo",
+  "version": "1.0.0"
+}
+EOF
+  cat > composer.json <<'EOF'
+{
+    "name": "vendor/multi-demo",
+    "version": "1.0.0"
+}
+EOF
+  cat > pyproject.toml <<'EOF'
+[project]
+name = "multi-demo"
+version = "1.0.0"
+EOF
+  git add package.json composer.json pyproject.toml
+  git commit -m "chore: initial release" >/dev/null 2>&1
+  git tag -a "v1.0.0" -m "v1.0.0"
+
+  echo "feat" > feature.txt
+  git add feature.txt
+  git commit -m "feat: suporte a multiplos manifestos" >/dev/null 2>&1
+
+  export INPUT_BRANCH="main"
+  export RELEASE_BRANCHES="main"
+  export GITHUB_OUTPUT="$TEST_TMPDIR/github_output.txt"
+  touch "$GITHUB_OUTPUT"
+
+  run bash "$ROOT_DIR/scripts/shared/release/run.sh"
+  [ "$status" -eq 0 ]
+
+  grep -F '"version": "1.1.0"' package.json
+  grep -F '"version": "1.1.0"' composer.json
+  grep -F 'version = "1.1.0"' pyproject.toml
+
+  run grep -F "updated_files=" "$GITHUB_OUTPUT"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -F "package.json"
+  echo "$output" | grep -F "composer.json"
+  echo "$output" | grep -F "pyproject.toml"
+}
+
+@test "release: ignora atualizacao de manifestos quando SKIP_VERSION_FILE=true" {
+  cat > package.json <<'EOF'
+{
+  "name": "skip-demo",
+  "version": "1.0.0"
+}
+EOF
+  git add package.json
+  git commit -m "chore: initial release" >/dev/null 2>&1
+  git tag -a "v1.0.0" -m "v1.0.0"
+
+  echo "fix" > fix.txt
+  git add fix.txt
+  git commit -m "fix: ajuste sem bump de arquivo" >/dev/null 2>&1
+
+  export INPUT_BRANCH="main"
+  export RELEASE_BRANCHES="main"
+  export SKIP_VERSION_FILE="true"
+  export GITHUB_OUTPUT="$TEST_TMPDIR/github_output.txt"
+  touch "$GITHUB_OUTPUT"
+
+  run bash "$ROOT_DIR/scripts/shared/release/run.sh"
+  [ "$status" -eq 0 ]
+
+  grep -F '"version": "1.0.0"' package.json
+  run grep -Fx "updated_files=" "$GITHUB_OUTPUT"
+  [ "$status" -eq 0 ]
+}
+

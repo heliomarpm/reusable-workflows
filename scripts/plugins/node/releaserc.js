@@ -1,44 +1,31 @@
 const path = require('path');
-const fs = require('fs');
 const base = require(path.resolve(__dirname, '../../shared/semantic-release/default-releaserc.json'));
+const {
+  resolvePkgRoot,
+  discoverVersionFiles,
+  buildBumpExecPlugin,
+} = require(path.resolve(__dirname, '../../shared/semantic-release/version-files-helper.js'));
 
 // Descobre dinamicamente a localização do package.json (pkgRoot)
-let rawPath = process.env.PROJECT_PATH || '.';
-if (path.isAbsolute(rawPath) && rawPath.startsWith(process.cwd())) {
-  rawPath = path.relative(process.cwd(), rawPath) || '.';
-}
-let pkgRoot = rawPath.replace(/^\.\//, '').replace(/\/$/, '') || '.';
+const pkgRoot = resolvePkgRoot(process.cwd(), process.env.PROJECT_PATH || '.', 'package.json');
 const pathGitAssets = pkgRoot === '.' ? '' : `${pkgRoot}/`;
-
-if (!fs.existsSync(path.resolve(process.cwd(), pkgRoot, 'package.json'))) {
-  if (fs.existsSync(path.resolve(process.cwd(), 'package.json'))) {
-    pkgRoot = '.';
-  } else if (fs.existsSync(path.resolve(process.cwd(), 'app', 'package.json'))) {
-    pkgRoot = 'app';
-  } else {
-    try {
-      const entries = fs.readdirSync(process.cwd(), { withFileTypes: true });
-      for (const entry of entries) {
-        if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules' && entry.name !== '__reusable_actions__' && entry.name !== 'vendor') {
-          if (fs.existsSync(path.resolve(process.cwd(), entry.name, 'package.json'))) {
-            pkgRoot = entry.name;
-            break;
-          }
-        }
-      }
-    } catch (_) { }
-  }
-}
 
 // Assets a serem incluídos no commit de release
 const skipVersion = process.env.SEMANTIC_RELEASE_SKIP_VERSION === 'true';
 const skipChangelog = process.env.SEMANTIC_RELEASE_SKIP_CHANGELOG === 'true';
+const versionFilesEnv = process.env.VERSION_FILES || '';
+
+const extraVersionFiles = skipVersion
+  ? []
+  : discoverVersionFiles(process.cwd(), pkgRoot, versionFilesEnv, {
+      exclude: ['package.json', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'],
+    });
 
 const gitAssets = [];
 if (!skipChangelog) {
   gitAssets.push('CHANGELOG.md');
 
-  if (pathGitAssets !== '.') {
+  if (pathGitAssets !== '') {
     gitAssets.push(`${pathGitAssets}CHANGELOG.md`);
   }
 }
@@ -50,6 +37,11 @@ if (!skipVersion) {
     `${pathGitAssets}yarn.lock`,
     `${pathGitAssets}pnpm-lock.yaml`
   );
+  for (const vf of extraVersionFiles) {
+    if (!gitAssets.includes(vf)) {
+      gitAssets.push(vf);
+    }
+  }
 }
 
 // Clona e enriquece os plugins do base com as especificidades do Node.js
@@ -93,17 +85,31 @@ if (skipChangelog) {
   }
 }
 
-// Insere o plugin npm logo antes do git com o pkgRoot correto
+// Insere o plugin npm (e opcionalmente bump-version.sh para manifestos extras) logo antes do git
 if (!skipVersion) {
   const gitIndex = plugins.findIndex(p => (Array.isArray(p) ? p[0] : p) === '@semantic-release/git');
+  const npmPlugin = [
+    '@semantic-release/npm',
+    {
+      npmPublish: false,
+      pkgRoot: pkgRoot
+    }
+  ];
   if (gitIndex !== -1) {
-    plugins.splice(gitIndex, 0, [
-      '@semantic-release/npm',
-      {
-        npmPublish: false,
-        pkgRoot: pkgRoot
-      }
-    ]);
+    plugins.splice(gitIndex, 0, npmPlugin);
+  } else {
+    plugins.push(npmPlugin);
+  }
+
+  if (extraVersionFiles.length > 0 || versionFilesEnv.trim() !== '') {
+    const bumpScriptPath = path.resolve(__dirname, '../../shared/bump-version.sh');
+    const updatedGitIndex = plugins.findIndex(p => (Array.isArray(p) ? p[0] : p) === '@semantic-release/git');
+    const execPlugin = buildBumpExecPlugin(bumpScriptPath, pkgRoot, versionFilesEnv);
+    if (updatedGitIndex !== -1) {
+      plugins.splice(updatedGitIndex, 0, execPlugin);
+    } else {
+      plugins.push(execPlugin);
+    }
   }
 }
 

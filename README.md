@@ -127,7 +127,7 @@ jobs:
   release:
     uses: heliomarpm/reusable-workflows/.github/workflows/cd-release.yml@main
     with:
-      enable-changelog: true
+      skip-changelog: false
       version-format: "v%major.%minor.%patch"
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -245,10 +245,12 @@ jobs:
   release:
     uses: heliomarpm/reusable-workflows/.github/workflows/cd-release.yml@main
     with:
-      enable-changelog: true                  # Opcional (default: true): atualiza o CHANGELOG.md
+      skip-changelog: false                   # Opcional (default: false): não gera nem atualiza o CHANGELOG.md
       changelog-title: "# 📦 Changelog\n\nAll notable changes to this project will be documented in this file." # Opcional: título/cabeçalho inicial
       version-format: "v%major.%minor.%patch" # Opcional: "v%major.%minor.%patch" ou "%YYYY-%mm-%dd"
       changelog-file: "CHANGELOG.md"          # Caminho do arquivo de changelog
+      skip-version-file: false                # Opcional (default: false): não atualiza versão em package.json, composer.json, pyproject.toml, Cargo.toml, *.csproj, etc.
+      version-files: ''                       # Opcional: lista CSV de arquivos de versão (vazio = auto-detect)
       prerelease-incremental: true            # Opcional (default: true): tags incrementais (v1.0.0-rc.1) | false para mesma tag final (v1.0.0)
       prerelease-suffix: 'rc'                 # Opcional (default: 'rc'): sufixo de pré-release quando incremental for true
     secrets:
@@ -278,7 +280,8 @@ jobs:
     with:
       project-path: '.'                       # Subpasta onde está o código (opcional)
       changelog-title: "# 📦 Changelog\n\nAll notable changes to this project will be documented in this file." # Opcional: cabeçalho inicial do CHANGELOG.md
-      skip-version-file: false                # Opcional (default: false): não altera a versão em package.json, composer.json, etc.
+      skip-version-file: false                # Opcional (default: false): não altera a versão em package.json, composer.json, pyproject.toml, Cargo.toml, *.csproj, etc.
+      version-files: ''                       # Opcional: lista CSV de arquivos de versão (vazio = auto-detect)
       skip-changelog: false                   # Opcional (default: false): não gera nem comita CHANGELOG.md
       prerelease-incremental: true            # Opcional (default: true): tags incrementais (v1.0.0-rc.1) | false para mesma tag final (v1.0.0)
       prerelease-suffix: 'rc'                 # Opcional (default: 'rc'): sufixo de pré-release quando incremental for true
@@ -290,7 +293,7 @@ jobs:
 
 ### 4️⃣ CD — Publish Multi-Registry (`cd-publish.yml`)
 
-Publicação automatizada e agnóstica de pacotes para **um ou múltiplos registries simultâneos**, com suporte a Node.js (`npm`), PHP (`Packagist`) ou comandos customizados:
+Publicação automatizada e agnóstica de pacotes para **um ou múltiplos registries simultâneos**, com suporte a Node.js (`npm`), GitHub Package, PyPI, Nuget ou comandos customizados:
 
 ```yaml
 name: "4. Publish"

@@ -48,7 +48,7 @@ resolve_project_path() {
   local resolved
   if [[ -z "$raw" || "$raw" == "." ]]; then
     local root_manifest=false
-    for f in "$workspace/package.json" "$workspace/composer.json" "$workspace/requirements.txt" "$workspace/go.mod"; do
+    for f in "$workspace/package.json" "$workspace/composer.json" "$workspace/pyproject.toml" "$workspace/project.toml" "$workspace/Cargo.toml" "$workspace/pubspec.yaml" "$workspace/pom.xml" "$workspace/build.gradle" "$workspace/build.gradle.kts" "$workspace/requirements.txt" "$workspace/go.mod"; do
       if [[ -f "$f" ]]; then
         root_manifest=true
         break
@@ -63,7 +63,7 @@ resolve_project_path() {
 
     if [[ "$root_manifest" == "false" ]]; then
       local sub_manifests=()
-      for f in "$workspace"/*/package.json "$workspace"/*/composer.json "$workspace"/*/requirements.txt "$workspace"/*/go.mod "$workspace"/*/*.csproj; do
+      for f in "$workspace"/*/package.json "$workspace"/*/composer.json "$workspace"/*/pyproject.toml "$workspace"/*/project.toml "$workspace"/*/Cargo.toml "$workspace"/*/pubspec.yaml "$workspace"/*/pom.xml "$workspace"/*/build.gradle "$workspace"/*/build.gradle.kts "$workspace"/*/requirements.txt "$workspace"/*/go.mod "$workspace"/*/*.csproj; do
         if [[ -f "$f" ]]; then
           local dir="${f%/*}"
           local base_dir="${dir##*/}"

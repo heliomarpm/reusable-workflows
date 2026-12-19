@@ -27,9 +27,9 @@ log "🚀 Changelog Action - Initializing"
 # ─────────────────────────────────────────────────────────────
 # Inputs & Configuration
 # ─────────────────────────────────────────────────────────────
-ENABLE_CHANGELOG="${ENABLE_CHANGELOG:-true}"
-if [[ "$ENABLE_CHANGELOG" != "true" ]]; then
-  log "ℹ️ Changelog is disabled (enable-changelog=false). Skipping."
+SKIP_CHANGELOG="${SKIP_CHANGELOG:-false}"
+if [[ "$SKIP_CHANGELOG" == "true" ]]; then
+  log "ℹ️ Changelog is skipped (skip-changelog=true). Skipping."
   exit 0
 fi
 

@@ -28,7 +28,7 @@ teardown() {
 
   export CURRENT_BRANCH="develop"
   export INPUT_BRANCH="develop"
-  export ENABLE_CHANGELOG="true"
+  export SKIP_CHANGELOG="false"
   export CHANGELOG_FILE="CHANGELOG.md"
 
   run bash "$ROOT_DIR/scripts/shared/changelog/run.sh"
@@ -67,7 +67,7 @@ EOF
   export CURRENT_BRANCH="main"
   export INPUT_BRANCH="main"
   export INPUT_VERSION="v0.4.0"
-  export ENABLE_CHANGELOG="true"
+  export SKIP_CHANGELOG="false"
   export CHANGELOG_FILE="CHANGELOG.md"
 
   run bash "$ROOT_DIR/scripts/shared/changelog/run.sh"
@@ -101,7 +101,7 @@ EOF
   export CURRENT_BRANCH="main"
   export INPUT_BRANCH="main"
   export INPUT_VERSION=""
-  export ENABLE_CHANGELOG="true"
+  export SKIP_CHANGELOG="false"
   export CHANGELOG_FILE="CHANGELOG.md"
   export GITHUB_OUTPUT="$TEST_TMPDIR/github_output.txt"
   touch "$GITHUB_OUTPUT"
@@ -130,7 +130,7 @@ EOF
 
   export CURRENT_BRANCH="develop"
   export INPUT_BRANCH="develop"
-  export ENABLE_CHANGELOG="true"
+  export SKIP_CHANGELOG="false"
   export CHANGELOG_FILE="CHANGELOG.md"
   export CHANGELOG_TITLE="# 🚀 Histórico do Projeto\n\nTodas as mudanças."
 
@@ -166,7 +166,7 @@ EOF
   export CURRENT_BRANCH="main"
   export INPUT_BRANCH="main"
   export INPUT_VERSION="v0.3.1"
-  export ENABLE_CHANGELOG="true"
+  export SKIP_CHANGELOG="false"
   export CHANGELOG_FILE="CHANGELOG.md"
 
   run bash "$ROOT_DIR/scripts/shared/changelog/run.sh"
@@ -184,12 +184,12 @@ EOF
   [ "$status" -eq 0 ]
 }
 
-@test "changelog: ignora execução quando ENABLE_CHANGELOG=false" {
+@test "changelog: ignora execução quando SKIP_CHANGELOG=true" {
   echo "conteudo inicial" > file.txt
   git add file.txt
   git commit -m "feat: nova feature" >/dev/null 2>&1
 
-  export ENABLE_CHANGELOG="false"
+  export SKIP_CHANGELOG="true"
   export CHANGELOG_FILE="CHANGELOG.md"
 
   run bash "$ROOT_DIR/scripts/shared/changelog/run.sh"

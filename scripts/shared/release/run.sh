@@ -40,6 +40,8 @@ PRERELEASE_SUFFIX="${PRERELEASE_SUFFIX:-rc}"
 INPUT_VERSION="${INPUT_VERSION:-}"
 VERSION_FORMAT="${VERSION_FORMAT:-}"
 INPUT_RELEASE_NOTES="${INPUT_RELEASE_NOTES:-}"
+SKIP_VERSION_FILE="${SKIP_VERSION_FILE:-false}"
+VERSION_FILES="${VERSION_FILES:-}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 
 cd "$PROJECT_PATH"
@@ -72,6 +74,7 @@ if [[ "$MODE" != "release" && "$MODE" != "prerelease" && ( -z "$INPUT_VERSION" |
     echo "tag=" >> "$GITHUB_OUTPUT"
     echo "has_changes=false" >> "$GITHUB_OUTPUT"
     echo "release_notes=" >> "$GITHUB_OUTPUT"
+    echo "updated_files=" >> "$GITHUB_OUTPUT"
   fi
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     append_template_to_summary "summary-release-develop.md" \
@@ -153,6 +156,7 @@ else
       echo "tag=" >> "$GITHUB_OUTPUT"
       echo "has_changes=false" >> "$GITHUB_OUTPUT"
       echo "release_notes=" >> "$GITHUB_OUTPUT"
+      echo "updated_files=" >> "$GITHUB_OUTPUT"
     fi
     if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
       LAST_TAG_URL=""
@@ -168,6 +172,9 @@ else
       fi
 
       EXTRA_METADATA="| **Commits Analisados** | $TOTAL_COMMITS |"
+  if [[ -n "$UPDATED_FILES_CSV" ]]; then
+    EXTRA_METADATA+=$'\n'"| **Arquivos Versionados** | \`$UPDATED_FILES_CSV\` |"
+  fi
       EXPLANATION=$(cat <<EOF
 Não foram identificados novos commits com impacto para gerar um release desde a tag \`${LAST_TAG:-inicial}\`.
 > 👉 Para gerar uma nova release, envie commits convencionais como \`feat:\` (minor) ou \`fix:\` (patch).
@@ -216,6 +223,48 @@ EOF
 fi
 
 log "🏷️ Release Target: $RESOLVED_VERSION (Tag: $RESOLVED_TAG)"
+
+# ─────────────────────────────────────────────────────────────
+# Atualização de Arquivos de Versão (Manifestos)
+# ─────────────────────────────────────────────────────────────
+UPDATED_FILES_CSV=""
+BUMP_SCRIPT="$SCRIPT_DIR/../bump-version.sh"
+if [[ "$SKIP_VERSION_FILE" != "true" && -f "$BUMP_SCRIPT" ]]; then
+  BUMP_ARGS=(--version "$RESOLVED_VERSION" --project-path ".")
+  if [[ -n "$VERSION_FILES" ]]; then
+    BUMP_ARGS+=(--version-files "$VERSION_FILES")
+  fi
+
+  BUMP_OUTPUT="$(bash "$BUMP_SCRIPT" "${BUMP_ARGS[@]}")"
+  if [[ -n "$BUMP_OUTPUT" ]]; then
+    mapfile -t UPDATED_ARRAY <<< "$BUMP_OUTPUT"
+    git config user.name "${GIT_USER_NAME:-github-actions[bot]}"
+    git config user.email "${GIT_USER_EMAIL:-github-actions[bot]@users.noreply.github.com}"
+
+    STAGED_FILES=()
+    for uf in "${UPDATED_ARRAY[@]}"; do
+      uf="${uf%$'\r'}"
+      [[ -z "$uf" ]] && continue
+      git add -- "$uf"
+      STAGED_FILES+=("$uf")
+    done
+
+    if [[ ${#STAGED_FILES[@]} -gt 0 ]]; then
+      UPDATED_FILES_CSV="$(IFS=,; echo "${STAGED_FILES[*]}")"
+      if ! git diff --cached --quiet; then
+        log "💾 Committing updated version files: $UPDATED_FILES_CSV"
+        git commit -m "chore(release): bump version to ${RESOLVED_VERSION} [skip ci]"
+        if git remote get-url origin >/dev/null 2>&1; then
+          git push origin "$CURRENT_BRANCH" || log "⚠️ Failed to push version bump commit (check permissions)"
+        else
+          log "ℹ️ Skipping git push version bump commit (no 'origin' remote configured)"
+        fi
+      fi
+    fi
+  fi
+elif [[ "$SKIP_VERSION_FILE" == "true" ]]; then
+  log "⏩ skip-version-file ativo: atualização de manifestos ignorada"
+fi
 
 # ─────────────────────────────────────────────────────────────
 # Criação da Git Tag e GitHub Release
@@ -288,6 +337,7 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "version=$RESOLVED_VERSION" >> "$GITHUB_OUTPUT"
   echo "tag=$RESOLVED_TAG" >> "$GITHUB_OUTPUT"
   echo "has_changes=$HAS_CHANGES" >> "$GITHUB_OUTPUT"
+  echo "updated_files=$UPDATED_FILES_CSV" >> "$GITHUB_OUTPUT"
   {
     echo "release_notes<<EOF"
     cat "$NOTES_FILE"
@@ -354,6 +404,9 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   [[ -n "$COMMIT_URL" ]] && COMMIT_CELL="[\`$COMMIT_SHA\`]($COMMIT_URL)"
 
   EXTRA_METADATA="| **Commits Analisados** | $TOTAL_COMMITS |"
+  if [[ -n "$UPDATED_FILES_CSV" ]]; then
+    EXTRA_METADATA+=$'\n'"| **Arquivos Versionados** | \`$UPDATED_FILES_CSV\` |"
+  fi
 
   QUICK_LINKS=""
   if [[ -n "$RELEASE_URL" || -n "$COMPARE_URL" ]]; then

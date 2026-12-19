@@ -4,10 +4,15 @@ on:
   workflow_call:
     inputs:
       skip-version-file:
-        description: 'Skip updating package.json / composer.json version'
+        description: 'Skip updating manifest version files (package.json, composer.json, pyproject.toml, project.toml, Cargo.toml, *.csproj, etc.)'
         required: false
         type: boolean
         default: false
+      version-files:
+        description: 'Comma-separated list of version files to update (empty for auto-detect)'
+        required: false
+        type: string
+        default: ''
       skip-changelog:
         description: 'Skip generating CHANGELOG.md'
         required: false
@@ -19,7 +24,7 @@ on:
         type: string
         default: "# 📦 Changelog\n\nAll notable changes to this project will be documented in this file."
       stack:
-        description: 'Stack the project. (node | php | dotnet | python | go | empty for auto-detect)'
+        description: 'Stack the project. (node | php | dotnet | python | go | rust | java | flutter | generic | empty for auto-detect)'
         required: false
         type: string
         default: null
@@ -185,15 +190,20 @@ jobs:
               echo "value=$INPUT_STACK" >> "$GITHUB_OUTPUT"
               echo "source=input" >> "$GITHUB_OUTPUT"
               exit 0
+            elif [[ "$INPUT_STACK" =~ ^(python|dotnet|go|rust|java|flutter|generic)$ ]]; then
+              log "✅ Stack '$INPUT_STACK' suportada via versionamento universal de manifestos (default-releaserc.js + bump-version.sh)"
+              echo "value=generic" >> "$GITHUB_OUTPUT"
+              echo "source=input-generic" >> "$GITHUB_OUTPUT"
+              exit 0
             else
               {
                 echo "## ❌ Falha no Semantic Release: Stack Não Suportada"
                 echo ""
                 echo "A stack informada manualmente (**\`$INPUT_STACK\`**) não possui plugin de release para atualização de manifesto."
                 echo ""
-                echo "- **Stacks suportadas para versionamento de arquivos:** \`node\`, \`php\`"
+                echo "- **Stacks suportadas para versionamento de arquivos:** \`node\`, \`php\`, \`python\`, \`dotnet\`, \`go\`, \`rust\`, \`java\`, \`flutter\`, \`generic\`"
                 echo ""
-                echo "> 💡 **Dica:** Se o projeto não necessita de atualização automática de arquivos de versão (ex: \`package.json\`, \`composer.json\`), defina o input \`skip-version-file: true\` para executar a release no modo genérico."
+                echo "> 💡 **Dica:** Se o projeto não necessita de atualização automática de arquivos de versão (ex: \`package.json\`, \`composer.json\`, \`pyproject.toml\`, \`Cargo.toml\`), defina o input \`skip-version-file: true\` para executar a release no modo genérico."
               } >> "$GITHUB_STEP_SUMMARY"
               fail "A stack '$INPUT_STACK' informada pelo consumidor não é suportada para atualização de versão pelo Semantic Release."
             fi
@@ -228,11 +238,11 @@ jobs:
             echo "source=detected" >> "$GITHUB_OUTPUT"
             exit 0
           else
-            log "ℹ️ Stack detectada '$DETECTED_STACK' não possui plugin de versão. Prosseguindo no modo genérico."
+            log "ℹ️ Stack detectada '$DETECTED_STACK' sem plugin dedicado. Prosseguindo com versionamento universal de manifestos (default-releaserc.js + bump-version.sh)."
             echo "value=generic" >> "$GITHUB_OUTPUT"
             echo "source=detected-unsupported" >> "$GITHUB_OUTPUT"
             {
-              echo "> ℹ️ **Stack detectada:** \`$DETECTED_STACK\` (sem plugin dedicado para atualização de arquivos de versão). O Semantic Release prosseguirá normalmente no **modo genérico** (criação de Git Tag, GitHub Release e CHANGELOG)."
+              echo "> ℹ️ **Stack detectada:** \`$DETECTED_STACK\` (sem plugin dedicado). O Semantic Release prosseguirá com **versionamento universal de manifestos** (\`bump-version.sh\`), a menos que \`skip-version-file: true\` esteja definido."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -260,6 +270,7 @@ jobs:
           PRERELEASE_INCREMENTAL: ${{ inputs.prerelease-incremental != false }}
           PRERELEASE_SUFFIX: ${{ inputs.prerelease-suffix || 'rc' }}
           SEMANTIC_RELEASE_SKIP_VERSION: ${{ inputs.skip-version-file }}
+          VERSION_FILES: ${{ inputs.version-files }}
           SEMANTIC_RELEASE_SKIP_CHANGELOG: ${{ inputs.skip-changelog }}
           CHANGELOG_TITLE: ${{ inputs.changelog-title }}
           SEMANTIC_RELEASE_CHANGELOG_TITLE: ${{ inputs.changelog-title }}

@@ -38,10 +38,10 @@ inputs:
     description: 'Format template for version (e.g. "v%major.%minor.%patch", "%YYYY-%mm-%dd"). Defaults to "v%major.%minor.%patch" on release branches, or "%YYYY-%mm-%dd" otherwise.'
     required: false
     default: ''
-  enable-changelog:
-    description: 'Whether to enable changelog generation and commit'
+  skip-changelog:
+    description: 'Whether to skip changelog generation and commit'
     required: false
-    default: 'true'
+    default: 'false'
   commit-message:
     description: 'Custom commit message for changelog updates'
     required: false
@@ -78,7 +78,7 @@ runs:
         PRERELEASE_BRANCHES: ${{ inputs.prerelease-branches }}
         INPUT_VERSION: ${{ inputs.version }}
         VERSION_FORMAT: ${{ inputs.version-format }}
-        ENABLE_CHANGELOG: ${{ inputs.enable-changelog }}
+        SKIP_CHANGELOG: ${{ inputs.skip-changelog }}
         COMMIT_MESSAGE: ${{ inputs.commit-message }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         REUSABLE_PATH: ${{ github.action_path }}/../..

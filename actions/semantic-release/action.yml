@@ -34,9 +34,13 @@ inputs:
     required: false
     default: ''
   skip-version-file:
-    description: 'Skip updating package.json / composer.json version'
+    description: 'Skip updating manifest version files (package.json, composer.json, pyproject.toml, Cargo.toml, *.csproj, etc.)'
     required: false
     default: 'false'
+  version-files:
+    description: 'Comma-separated list of version files to update (empty for auto-detect)'
+    required: false
+    default: ''
   skip-changelog:
     description: 'Skip generating CHANGELOG.md'
     required: false
@@ -89,6 +93,7 @@ runs:
         REUSABLE_PATH: ${{ github.action_path }}/../..
         PROJECT_PATH: ${{ inputs.project-path }}
         SEMANTIC_RELEASE_SKIP_VERSION: ${{ inputs.skip-version-file }}
+        VERSION_FILES: ${{ inputs.version-files }}
         SEMANTIC_RELEASE_SKIP_CHANGELOG: ${{ inputs.skip-changelog }}
         CHANGELOG_TITLE: ${{ inputs.changelog-title }}
         SEMANTIC_RELEASE_CHANGELOG_TITLE: ${{ inputs.changelog-title }}
