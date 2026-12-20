@@ -4,8 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### 📦 Miscellaneous
-- **workflow**: 🔧 update pull request title direction arrow ([be64df7](https://github.com/heliomarpm/reusable-workflows/commit/be64df72a88f7e9d83f32520f762bec1e16dd77c))
+### ⚠️ Breaking Changes
+- **release**: add multi-stack version bumping and rename enable-changelog to skip-changelog ([dbec0b5](https://github.com/heliomarpm/reusable-workflows/commit/dbec0b57442d28fac4439cd267f36a6e55a0de4f))
+
+### 🚀 Features
+- **release**: add multi-stack version bumping and rename enable-changelog to skip-changelog ([dbec0b5](https://github.com/heliomarpm/reusable-workflows/commit/dbec0b57442d28fac4439cd267f36a6e55a0de4f))
 
 ## [v0.4.0] - 2026-10-09
 
