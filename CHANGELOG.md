@@ -4,11 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### 🚀 Features
-- **template**: ✨ adicionar novos templates de issue ([90c7bb8](https://github.com/heliomarpm/reusable-workflows/commit/90c7bb85d1cf53ad7d99ad7770e6a2b78826180f))
-
-### 🐛 Bug Fixes
-- **action**: 🐛 corrigir template de título do Pull Request ([d7d7c6d](https://github.com/heliomarpm/reusable-workflows/commit/d7d7c6d7baf147088ebde80f3ee47b93b4b92dca))
+### 📦 Miscellaneous
+- **workflow**: 🔧 update pull request title direction arrow ([be64df7](https://github.com/heliomarpm/reusable-workflows/commit/be64df72a88f7e9d83f32520f762bec1e16dd77c))
 
 ## [v0.4.0] - 2026-10-09
 
